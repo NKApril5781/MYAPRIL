@@ -1,1 +1,155 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactive 360° Portfolio</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
 
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0b0d12;
+      font-family: system-ui, -apple-system, "Noto Sans Thai", sans-serif;
+    }
+
+    /* Layer 1: หน้าเว็บ 360° อยู่ด้านหลัง (โหลดรอไว้ล่วงหน้า) */
+    #tour-frame {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+      z-index: 1;
+    }
+
+    /* Layer 2: วิดีโอ Intro อยู่ด้านหน้า */
+    #intro-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      background-color: #0b0d12;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 1;
+      transition: opacity 1.2s ease;
+    }
+
+    #intro-layer.fade-out {
+      opacity: 0;
+      pointer-events: none; /* พอจางแล้วให้คลิกทะลุไปเล่นเว็บ 360° ได้ทันที */
+    }
+
+    #intro-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* ปุ่มข้ามอินโทร */
+    #skip-btn {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      z-index: 20;
+      padding: 10px 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      background: rgba(15, 18, 25, 0.55);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.2s, opacity 0.4s;
+    }
+
+    #skip-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    /* ปุ่มย้อนกลับไปดูวิดีโออีกรอบ (มุมซ้ายล่าง) */
+    #replay-btn {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      z-index: 5;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(15, 18, 25, 0.5);
+      backdrop-filter: blur(6px);
+      color: #fff;
+      font-size: 13px;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s;
+    }
+
+    #replay-btn.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- หน้าเว็บ 360° -->
+  <iframe
+    id="tour-frame"
+    src="https://nkapril5781.github.io/bathroom-360/"
+    allow="fullscreen; gyroscope; accelerometer"
+    title="Bathroom 360 Tour">
+  </iframe>
+
+  <!-- วิดีโอ Intro -->
+  <div id="intro-layer">
+    <video id="intro-video" autoplay muted playsinline preload="auto">
+      <source src="intro.mp4" type="video/mp4" />
+    </video>
+    <button id="skip-btn" type="button">ข้ามอินโทร →</button>
+  </div>
+
+  <!-- ปุ่มดูอินโทรอีกรอบ -->
+  <button id="replay-btn" type="button">↻ ดูบินโดรนอีกครั้ง</button>
+
+  <script>
+    const introLayer = document.getElementById("intro-layer");
+    const introVideo = document.getElementById("intro-video");
+    const skipBtn = document.getElementById("skip-btn");
+    const replayBtn = document.getElementById("replay-btn");
+
+    function enterTour() {
+      introLayer.classList.add("fade-out");
+      introVideo.pause();
+      skipBtn.style.opacity = "0";
+      replayBtn.classList.add("show");
+    }
+
+    // เมื่อวิดีโอเล่นจบ ให้ค่อยๆ เฟดเข้าห้อง 360°
+    introVideo.addEventListener("ended", enterTour);
+
+    // ถ้าผู้ใช้กดข้ามอินโทร
+    skipBtn.addEventListener("click", enterTour);
+
+    // กันกรณีไฟล์วิดีโอมีปัญหาหรือโหลดไม่ขึ้น จะได้ไม่ค้างหน้าดำ
+    introVideo.addEventListener("error", enterTour);
+
+    // กดดูวิดีโอซ้ำได้
+    replayBtn.addEventListener("click", () => {
+      replayBtn.classList.remove("show");
+      skipBtn.style.opacity = "1";
+      introLayer.classList.remove("fade-out");
+      introVideo.currentTime = 0;
+      introVideo.play().catch(enterTour);
+    });
+  </script>
+</body>
+</html>
