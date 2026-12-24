@@ -126,14 +126,28 @@
     const skipBtn = document.getElementById("skip-btn");
     const replayBtn = document.getElementById("replay-btn");
 
+    // ปรับช่วงเวลาวิดีโอที่ต้องการแสดง (หน่วยเป็นวินาที ใส่ทศนิยมได้)
+    const START_TIME = 0;   // เริ่มเล่นที่วินาทีที่
+    const END_TIME = 5.5;   // หยุดและเฟดเข้าห้อง 360° ที่วินาทีที่
+    let hasEntered = false;
+
     function enterTour() {
+      if (hasEntered) return; // กันสั่งเฟดซ้ำหลายรอบ
+      hasEntered = true;
       introLayer.classList.add("fade-out");
       introVideo.pause();
       skipBtn.style.opacity = "0";
       replayBtn.classList.add("show");
     }
 
-    // เมื่อวิดีโอเล่นจบ ให้ค่อยๆ เฟดเข้าห้อง 360°
+    // เช็กเวลาวิดีโอตลอดที่เล่น พอถึง END_TIME ให้เฟดทันที
+    introVideo.addEventListener("timeupdate", () => {
+      if (introVideo.currentTime >= END_TIME) {
+        enterTour();
+      }
+    });
+
+    // กรณีวิดีโอสั้นกว่า END_TIME ให้เฟดตอนเล่นจบตามปกติ
     introVideo.addEventListener("ended", enterTour);
 
     // ถ้าผู้ใช้กดข้ามอินโทร
@@ -142,12 +156,20 @@
     // กันกรณีไฟล์วิดีโอมีปัญหาหรือโหลดไม่ขึ้น จะได้ไม่ค้างหน้าดำ
     introVideo.addEventListener("error", enterTour);
 
+    // ตั้งค่าเวลาเริ่มต้นถ้า START_TIME > 0
+    introVideo.addEventListener("loadedmetadata", () => {
+      if (START_TIME > 0) {
+        introVideo.currentTime = START_TIME;
+      }
+    });
+
     // กดดูวิดีโอซ้ำได้
     replayBtn.addEventListener("click", () => {
+      hasEntered = false;
       replayBtn.classList.remove("show");
       skipBtn.style.opacity = "1";
       introLayer.classList.remove("fade-out");
-      introVideo.currentTime = 0;
+      introVideo.currentTime = START_TIME;
       introVideo.play().catch(enterTour);
     });
   </script>
