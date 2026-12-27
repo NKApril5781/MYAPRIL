@@ -3,93 +3,390 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ทัวร์ห้องน้ำ 360° — เปลี่ยนลายกระเบื้อง</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pannellum/2.5.7/pannellum.css" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pannellum/2.5.7/pannellum.js"></script>
+  <title>360° Architecture Portfolio</title>
   <style>
-    body, html { margin: 0; height: 100%; overflow: hidden; font-family: sans-serif; }
-    #panorama { width: 100vw; height: 100vh; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+      background: #111;
+      color: #fff;
+    }
+    #viewer { width: 100vw; height: 100vh; cursor: grab; }
+    #viewer:active { cursor: grabbing; }
 
-    /* แถบปุ่มเลือกกระเบื้องด้านล่าง */
-    .tile-switcher {
+    /* เมนูลัดด้านบน (Shortcut Navbar) */
+    .navbar {
       position: fixed;
-      bottom: 20px;
+      top: 20px;
       left: 50%;
       transform: translateX(-50%);
+      z-index: 20;
       display: flex;
       gap: 8px;
-      background: rgba(0, 0, 0, 0.55);
-      backdrop-filter: blur(8px);
       padding: 8px 12px;
+      background: rgba(15, 15, 18, 0.65);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
       border-radius: 999px;
-      z-index: 100;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
     }
-    .tile-btn {
-      border: 2px solid transparent;
-      background: rgba(255, 255, 255, 0.9);
-      color: #222;
+    .navbar button {
+      background: transparent;
+      border: none;
+      color: #eee;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      white-space: nowrap;
+    }
+    .navbar button:hover {
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+    }
+
+    /* จุด Hotspot เรืองแสงแบบหายใจช้าๆ */
+    .hotspot {
+      position: fixed;
+      transform: translate(-50%, -50%);
+      z-index: 10;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: auto;
+      transition: opacity 0.2s;
+    }
+    .hotspot-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: rgba(255, 232, 179, 0.95);
+      box-shadow: 0 0 0 0 rgba(255, 220, 140, 0.75);
+      animation: pulse 2.6s ease-in-out infinite;
+      border: 2px solid #fff;
+      transition: transform 0.2s;
+    }
+    .hotspot:hover .hotspot-dot {
+      transform: scale(1.25);
+    }
+    .hotspot-label {
+      margin-top: 8px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(6px);
+      font-size: 12px;
+      color: #fff;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: all 0.2s ease;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .hotspot:hover .hotspot-label {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(255, 220, 140, 0.75), 0 0 12px rgba(255, 220, 140, 0.5); }
+      50% { box-shadow: 0 0 0 14px rgba(255, 220, 140, 0), 0 0 22px rgba(255, 220, 140, 0.85); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 220, 140, 0), 0 0 12px rgba(255, 220, 140, 0.5); }
+    }
+
+    /* หน้าต่างแสดงเนื้อหา (Modal) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(6px);
+      z-index: 30;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: #1c1c20;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 20px;
+      max-width: 560px;
+      width: 100%;
+      padding: 28px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    }
+    .modal-card h2 { margin-bottom: 12px; font-size: 22px; }
+    .modal-card p { line-height: 1.65; color: #cfcfd6; margin-bottom: 20px; }
+    .modal-close {
+      background: #fff;
+      color: #111;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .hint {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.65);
+      background: rgba(0, 0, 0, 0.35);
       padding: 6px 14px;
       border-radius: 999px;
-      font-size: 13px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: all 0.2s;
-    }
-    .tile-btn.active {
-      background: #ffffff;
-      border-color: #3b82f6;
-      color: #1d4ed8;
-      font-weight: bold;
+      pointer-events: none;
     }
   </style>
 </head>
 <body>
-  <div id="panorama"></div>
 
-  <!-- ปุ่มสลับลายกระเบื้อง -->
-  <div class="tile-switcher">
-    <button class="tile-btn active" onclick="changeTile('gray', this)">🪨 กระเบื้องเทา</button>
-    <button class="tile-btn" onclick="changeTile('white', this)">🤍 หินอ่อนขาว</button>
-    <button class="tile-btn" onclick="changeTile('brown', this)">🪵 กระเบื้องน้ำตาล</button>
+  <nav class="navbar">
+    <button onclick="focusAndOpen('works')">รวมผลงาน</button>
+    <button onclick="focusAndOpen('plan')">แปลน</button>
+    <button onclick="focusAndOpen('monitor')">ผลงาน (จอ)</button>
+    <button onclick="focusAndOpen('profile')">ประวัติ</button>
+  </nav>
+
+  <div id="viewer"></div>
+  <div id="hotspots"></div>
+  <div class="hint">ลากเพื่อหมุน 360° • คลิกที่จุดเรืองแสงหรือเมนูด้านบน</div>
+
+  <div class="modal-backdrop" id="modal" onclick="if(event.target===this) closeModal()">
+    <div class="modal-card">
+      <h2 id="modal-title"></h2>
+      <p id="modal-desc"></p>
+      <button class="modal-close" onclick="closeModal()">ปิด</button>
+    </div>
   </div>
 
+  <!-- โหลด Three.js จาก CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
   <script>
-    const viewer = pannellum.viewer('panorama', {
-      default: {
-        firstScene: 'gray',
-        autoLoad: true,
-        hotSpotDebug: false
+    // =====================================================
+    // 1. ตั้งค่าจุดทั้ง 4 จุด (ปรับ lon/lat ให้ตรงได้ตามต้องการ)
+    // =====================================================
+    const ITEMS = {
+      works: {
+        label: 'รวมผลงาน (รูปตึก)',
+        lon: -75, lat: -3,
+        title: 'รวมผลงานสถาปัตยกรรม',
+        desc: 'ใส่ลิงก์หรือแกลเลอรีโปรเจกต์อาคารทั้งหมดของคุณตรงนี้ได้ครับ',
+        // glowFile: 'glow-works.png'  // <-- เอา // ออกเมื่อทำไฟล์เสร็จ
       },
-      scenes: {
-        gray: {
-          type: 'equirectangular',
-          panorama: 'https://raw.githubusercontent.com/NKApril5781/bathroom-360/refs/heads/main/bathroom-360%20%E0%B8%82%E0%B8%99%E0%B8%B2%E0%B8%94%E0%B9%83%E0%B8%AB%E0%B8%8D%E0%B9%88.jpeg'
-        },
-        white: {
-          type: 'equirectangular',
-          panorama: 'https://raw.githubusercontent.com/NKApril5781/bathroom-360/refs/heads/main/%E0%B8%81%E0%B8%A3%E0%B8%B0%E0%B9%80%E0%B8%9A%E0%B8%B7%E0%B9%89%E0%B8%AD%E0%B8%87%E0%B8%82%E0%B8%B2%E0%B8%A7.jpeg' // เปลี่ยนเป็นชื่อไฟล์กระเบื้องขาว
-        },
-        brown: {
-          type: 'equirectangular',
-          panorama: 'https://raw.githubusercontent.com/NKApril5781/MYAPRIL/refs/heads/main/bathroom/office%20room03.jpeg' // เปลี่ยนเป็นชื่อไฟล์ลายไม้
-        }
+      plan: {
+        label: 'ดูแปลน',
+        lon: -52, lat: -2,
+        title: 'ผังและแปลน (Floor Plans)',
+        desc: 'แสดงรูปแปลนความละเอียดสูงหรือไฟล์ PDF ให้ลูกค้าเปิดดูได้เต็มจอ',
+        // glowFile: 'glow-plan.png'
+      },
+      monitor: {
+        label: 'ผลงานบนจอ',
+        lon: 0, lat: -8,
+        title: 'ผลงานคัดสรร (Featured Works)',
+        desc: 'เปิดหน้าแสดงผลงานหลักของคุณ หรือเปลี่ยนให้กระโดดไปลิงก์หน้าใหม่ได้',
+        // glowFile: 'glow-monitor.png'
+      },
+      profile: {
+        label: 'ประวัติส่วนตัว',
+        lon: 18, lat: -14,
+        title: 'ประวัติและติดต่อ',
+        desc: 'ใส่ประวัติการศึกษา ประสบการณ์ และช่องทางติดต่อของคุณตรงนี้',
+        // glowFile: 'glow-profile.png'
       }
+    };
+
+    // =====================================================
+    // 2. ตั้งค่าฉาก Three.js 360°
+    // =====================================================
+    const container = document.getElementById('viewer');
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 1, 1100);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+
+    const loader = new THREE.TextureLoader();
+
+    // สร้างทรงกลม 360° พื้นหลัง
+    const baseGeo = new THREE.SphereGeometry(500, 64, 40);
+    baseGeo.scale(-1, 1, 1);
+    const baseTex = loader.load('office-room03.jpeg'); // <-- เปลี่ยนชื่อไฟล์ให้ตรงกับไฟล์ของคุณ
+    baseTex.colorSpace = THREE.SRGBColorSpace;
+    const baseMesh = new THREE.Mesh(baseGeo, new THREE.MeshBasicMaterial({ map: baseTex }));
+    scene.add(baseMesh);
+
+    // =====================================================
+    // 3. ช่องเสียบเลเยอร์จอคอมค่อยๆ เฟดขึ้นมา (ใช้ตอนมีไฟล์แยกแล้ว)
+    // =====================================================
+    /*
+    const monitorGeo = new THREE.SphereGeometry(498, 64, 40);
+    monitorGeo.scale(-1, 1, 1);
+    const monitorTex = loader.load('layer-monitor.png');
+    monitorTex.colorSpace = THREE.SRGBColorSpace;
+    const monitorMat = new THREE.MeshBasicMaterial({
+      map: monitorTex,
+      transparent: true,
+      opacity: 0
+    });
+    scene.add(new THREE.Mesh(monitorGeo, monitorMat));
+    // สั่งค่อยๆ เฟดขึ้นหลังจากโหลดหน้าเว็บ
+    let monitorAlpha = 0;
+    const fadeTimer = setInterval(() => {
+      monitorAlpha = Math.min(1, monitorAlpha + 0.025);
+      monitorMat.opacity = monitorAlpha;
+      if (monitorAlpha >= 1) clearInterval(fadeTimer);
+    }, 30);
+    */
+
+    // =====================================================
+    // 4. สร้าง Hotspot Dots + เลเยอร์ PNG เรืองแสง (ถ้ามี)
+    // =====================================================
+    const glowMaterials = {};
+    const hotspotEls = {};
+    const hotspotsContainer = document.getElementById('hotspots');
+
+    Object.entries(ITEMS).forEach(([key, item]) => {
+      // โหลด PNG เรืองแสงถ้ามีการระบุไว้
+      if (item.glowFile) {
+        const gGeo = new THREE.SphereGeometry(499, 64, 40);
+        gGeo.scale(-1, 1, 1);
+        const gTex = loader.load(item.glowFile);
+        gTex.colorSpace = THREE.SRGBColorSpace;
+        const gMat = new THREE.MeshBasicMaterial({ map: gTex, transparent: true, opacity: 0.25 });
+        scene.add(new THREE.Mesh(gGeo, gMat));
+        glowMaterials[key] = gMat;
+      }
+
+      // สร้างจุด Hotspot HTML
+      const el = document.createElement('div');
+      el.className = 'hotspot';
+      el.innerHTML = `<div class="hotspot-dot"></div><div class="hotspot-label">${item.label}</div>`;
+      el.addEventListener('click', () => focusAndOpen(key));
+      hotspotsContainer.appendChild(el);
+      hotspotEls[key] = el;
     });
 
-    // ฟังก์ชันสลับกระเบื้องโดยคงมุมกล้องเดิมไว้
-    function changeTile(sceneId, btn) {
-      if (viewer.getScene() === sceneId) return;
+    // =====================================================
+    // 5. การหมุนกล้อง + ระบบ Pan อัตโนมัติก่อนเปิดหน้าต่าง
+    // =====================================================
+    let lon = -10, lat = -4;
+    let isDragging = false, downX = 0, downY = 0, downLon = 0, downLat = 0;
+    let anim = null;
 
-      const currentPitch = viewer.getPitch();
-      const currentYaw = viewer.getYaw();
-      const currentHfov = viewer.getHfov();
-
-      viewer.loadScene(sceneId, currentPitch, currentYaw, currentHfov);
-
-      // อัปเดตสถานะปุ่มที่เลือกอยู่
-      document.querySelectorAll('.tile-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
+    function lonLatToVec3(lo, la, r = 500) {
+      const phi = THREE.MathUtils.degToRad(90 - la);
+      const theta = THREE.MathUtils.degToRad(lo);
+      return new THREE.Vector3(
+        r * Math.sin(phi) * Math.sin(theta),
+        r * Math.cos(phi),
+        -r * Math.sin(phi) * Math.cos(theta)
+      );
     }
+
+    function shortestAngleDelta(from, to) {
+      return ((to - from + 540) % 360) - 180;
+    }
+
+    window.focusAndOpen = function(key) {
+      const item = ITEMS[key];
+      anim = {
+        startTime: performance.now(),
+        duration: 600, // 0.6 วินาที
+        fromLon: lon,
+        fromLat: lat,
+        deltaLon: shortestAngleDelta(lon, item.lon),
+        toLat: item.lat,
+        onDone: () => openModal(item.title, item.desc)
+      };
+    };
+
+    function openModal(title, desc) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-desc').textContent = desc;
+      document.getElementById('modal').classList.add('open');
+    }
+    window.closeModal = function() {
+      document.getElementById('modal').classList.remove('open');
+    };
+
+    // ลากเมาส์ / ทัชสกรีน
+    container.addEventListener('pointerdown', (e) => {
+      if (e.shiftKey) {
+        // ตัวช่วยดูพิกัด lon/lat ตอนปรับจุด
+        console.log('Current view lon/lat:', lon.toFixed(1), lat.toFixed(1));
+      }
+      isDragging = true;
+      anim = null;
+      downX = e.clientX; downY = e.clientY;
+      downLon = lon; downLat = lat;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      lon = downLon + (downX - e.clientX) * 0.12;
+      lat = Math.max(-75, Math.min(75, downLat + (e.clientY - downY) * 0.12));
+    });
+    window.addEventListener('pointerup', () => isDragging = false);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // ลูปแสดงผลหลัก
+    function animate(now) {
+      requestAnimationFrame(animate);
+
+      // แอนิเมชัน Pan กล้องแบบนุ่มนวล (easeInOutCubic)
+      if (anim) {
+        const t = Math.min(1, (now - anim.startTime) / anim.duration);
+        const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        lon = anim.fromLon + anim.deltaLon * ease;
+        lat = anim.fromLat + (anim.toLat - anim.fromLat) * ease;
+        if (t >= 1) {
+          const cb = anim.onDone;
+          anim = null;
+          cb();
+        }
+      }
+
+      // อัปเดตทิศทางกล้อง
+      const target = lonLatToVec3(lon, lat);
+      camera.lookAt(target);
+
+      // อัปเดตตำแหน่ง Hotspot dots ตามมุมกล้อง
+      Object.entries(ITEMS).forEach(([key, item]) => {
+        const pos = lonLatToVec3(item.lon, item.lat, 495);
+        pos.project(camera);
+        const el = hotspotEls[key];
+        if (pos.z < 1) {
+          const x = (pos.x * 0.5 + 0.5) * window.innerWidth;
+          const y = (-pos.y * 0.5 + 0.5) * window.innerHeight;
+          el.style.left = `${x}px`;
+          el.style.top = `${y}px`;
+          el.style.opacity = '1';
+        } else {
+          el.style.opacity = '0';
+        }
+
+        // จังหวะเรืองแสงหายใจช้าๆ ให้ไฟล์ PNG (ถ้ามี)
+        if (glowMaterials[key]) {
+          glowMaterials[key].opacity = 0.2 + 0.5 * (0.5 + 0.5 * Math.sin(now * 0.0022));
+        }
+      });
+
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(animate);
   </script>
 </body>
 </html>
